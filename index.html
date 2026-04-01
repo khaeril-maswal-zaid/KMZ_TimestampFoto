@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Foto Timestamp Lokasi</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #f4f4f4;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      input,
+      button {
+        margin: 8px;
+        padding: 10px;
+        width: 80%;
+      }
+
+      canvas {
+        margin-top: 20px;
+        max-width: 100%;
+        border: 1px solid #ccc;
+      }
+
+      button {
+        background: #007bff;
+        color: white;
+        border: none;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+
+      button:hover {
+        background: #0056b3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Foto + Timestamp Lokasi</h2>
+
+      <input type="file" id="upload" accept="image/*" /><br />
+
+      <input type="datetime-local" id="waktu" /><br />
+
+      <input type="text" id="jalan" placeholder="Nama Jalan" /><br />
+
+      <input type="text" id="kecamatan" placeholder="Kecamatan" /><br />
+
+      <input type="text" id="kabupaten" placeholder="Kabupaten / Kota" /><br />
+
+      <input type="text" id="provinsi" placeholder="Provinsi" /><br />
+
+      <button onclick="generateFoto()">Generate</button>
+      <button onclick="downloadFoto()">Download</button>
+
+      <br />
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+
+      let uploadedImage = null;
+
+      // auto waktu sekarang
+      window.onload = function () {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const local = new Date(now.getTime() - offset * 60000)
+          .toISOString()
+          .slice(0, 16);
+
+        document.getElementById("waktu").value = local;
+      };
+
+      // upload gambar
+      document
+        .getElementById("upload")
+        .addEventListener("change", function (e) {
+          const file = e.target.files[0];
+
+          if (file) {
+            uploadedImage = new Image();
+            uploadedImage.src = URL.createObjectURL(file);
+
+            uploadedImage.onload = function () {
+              canvas.width = uploadedImage.width;
+              canvas.height = uploadedImage.height;
+              ctx.drawImage(uploadedImage, 0, 0);
+            };
+          }
+        });
+
+      function generateFoto() {
+        if (!uploadedImage) {
+          alert("Upload foto dulu");
+          return;
+        }
+
+        const waktu = document.getElementById("waktu").value;
+        const jalan = document.getElementById("jalan").value;
+        const kecamatan = document.getElementById("kecamatan").value;
+        const kabupaten = document.getElementById("kabupaten").value;
+        const provinsi = document.getElementById("provinsi").value;
+
+        ctx.drawImage(uploadedImage, 0, 0);
+
+        // ukuran font proporsional
+        const fontSize = canvas.width / 32;
+        const lineHeight = fontSize + 6;
+
+        ctx.fillStyle = "white";
+        ctx.textAlign = "right";
+        ctx.font = `${fontSize}px Arial`;
+
+        // shadow halus
+        ctx.shadowColor = "rgba(0,0,0,0.8)";
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetX = 1;
+        ctx.shadowOffsetY = 1;
+
+        // margin kanan bawah
+        const x = canvas.width - 25;
+
+        // hitung tinggi total blok teks
+        const lines = [
+          formatTanggal(waktu),
+          jalan,
+          kecamatan,
+          kabupaten,
+          provinsi,
+        ];
+
+        const totalHeight = lines.length * lineHeight;
+
+        // posisi mulai dari bawah
+        let y = canvas.height - totalHeight - 5;
+
+        // render teks
+        lines.forEach((line) => {
+          ctx.fillText(line, x, y);
+          y += lineHeight;
+        });
+      }
+      // format tanggal
+      function formatTanggal(datetime) {
+        const d = new Date(datetime);
+
+        const tanggal = d.getDate();
+        const bulan = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "Mei",
+          "Jun",
+          "Jul",
+          "Agu",
+          "Sep",
+          "Okt",
+          "Nov",
+          "Des",
+        ];
+        const tahun = d.getFullYear();
+
+        const jam = String(d.getHours()).padStart(2, "0");
+        const menit = String(d.getMinutes()).padStart(2, "0");
+        const detik = String(d.getSeconds()).padStart(2, "0");
+
+        return `${tanggal} ${bulan[d.getMonth()]} ${tahun} ${jam}.${menit}.${detik}`;
+      }
+
+      // download
+      function downloadFoto() {
+        const link = document.createElement("a");
+        link.download = "hasil-foto.jpg";
+        link.href = canvas.toDataURL("image/jpeg");
+        link.click();
+      }
+    </script>
+  </body>
+</html>
